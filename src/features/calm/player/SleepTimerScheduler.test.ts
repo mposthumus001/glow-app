@@ -4,6 +4,24 @@ import { describe, it } from "node:test";
 import { SleepTimerScheduler } from "./SleepTimerScheduler.ts";
 
 describe("SleepTimerScheduler", () => {
+  it("never passes the scheduler as the receiver of a browser timer", () => {
+    let cancelled = false;
+    const scheduler = new SleepTimerScheduler({
+      now: () => 0,
+      setTimeout: function (this: void) {
+        assert.equal(this, undefined);
+        return 1 as unknown as ReturnType<typeof setTimeout>;
+      },
+      clearTimeout: function (this: void) {
+        assert.equal(this, undefined);
+        cancelled = true;
+      },
+    });
+    scheduler.replace(100, () => undefined);
+    scheduler.cancel();
+    assert.ok(cancelled);
+  });
+
   it("fires once at the wall-clock deadline", () => {
     let now = 1_000;
     let callback: (() => void) | null = null;

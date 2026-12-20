@@ -22,8 +22,11 @@ export class SleepTimerScheduler {
 
   constructor(dependencies: SleepTimerSchedulerDependencies = {}) {
     this.now = dependencies.now ?? Date.now;
-    this.scheduleTimeout = dependencies.setTimeout ?? setTimeout;
-    this.cancelTimeout = dependencies.clearTimeout ?? clearTimeout;
+    // Native browser timers reject being called with the scheduler as their receiver.
+    const schedule = dependencies.setTimeout ?? setTimeout;
+    const cancel = dependencies.clearTimeout ?? clearTimeout;
+    this.scheduleTimeout = (callback, delay) => schedule(callback, delay);
+    this.cancelTimeout = (timer) => cancel(timer);
   }
 
   replace(endsAt: number, onElapsed: () => void): void {
