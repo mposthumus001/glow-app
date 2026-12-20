@@ -66,6 +66,27 @@ To repack with that variable set, run `node scripts/pack-quiet-hours.mjs <master
 from the project root. Verify decoded file checksums before deployment.
 Never commit the key or the plain masters.
 
+## Quiet Hours, Volume 2
+
+Six original synthesised soundscapes and compositions, 320 seconds each.
+The heartbeat is a stylised effect. No third-party audio samples were used.
+Private beta only, pending listening and release review. Stereo AAC-LC at
+48 kHz, nominally 128 kbps. No external attribution required for private testing.
+
+| ID | Title | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| rain-through-an-open-window | Rain Through an Open Window | 5210683 | `d3d611b99c149c02600ec1efe48e4ab67553bdd67e77bb283517dfffe721a7c1` |
+| the-last-embers | The Last Embers | 5206742 | `d76509b8df2e2cc690dfb89bcc8e16b95e318a26e8ca97ef45e3c5fa41a83b56` |
+| whispers-in-the-forest | Whispers in the Forest | 5205891 | `ef2b3b532c8f77d2d4b950dd7c24b222e17d29dfdfa6e56b4ed95e71b9efbf13` |
+| distant-summer-storm | Distant Summer Storm | 5212064 | `329f6380c8f38ac4a5ee1e510c8ead73c431c40900667ebdf220c9a4988a6bef` |
+| moonlight-lullaby | Moonlight Lullaby | 5262323 | `bb968463c2bcf89c78ea48879a19b7c6adf3ad5e972b12418a41cf89c58da030` |
+| mums-heartbeat | Mum’s Heartbeat | 5199137 | `287724d3e9296c0abbf39bea3041348ab1870f628ed40729203e01e444cdb10c` |
+
+Masters and studio sources are in the private archive `Glow-Quiet-Hours-Vol-2.zip`.
+To repack only this volume, set the separate server secret `QUIET_HOURS_VOL2_KEY`
+and run `node scripts/pack-quiet-hours.mjs <masters-directory> 2`.
+The existing Volume 1 key and files stay unchanged.
+
 ## Retired placeholder records
 
 The four files in `public/calm/placeholders/` are procedurally generated,

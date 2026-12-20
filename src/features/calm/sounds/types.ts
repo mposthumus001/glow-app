@@ -4,13 +4,21 @@ export type CalmCategoryId =
   | "rain"
   | "piano"
   | "ocean"
-  | "night";
+  | "night"
+  | "nature"
+  | "comfort";
 
 export type CalmSoundId =
   | "rain-at-3am"
   | "rain-in-the-garden"
   | "sleepy-ocean"
-  | "little-fireflies";
+  | "little-fireflies"
+  | "rain-through-an-open-window"
+  | "the-last-embers"
+  | "whispers-in-the-forest"
+  | "distant-summer-storm"
+  | "moonlight-lullaby"
+  | "mums-heartbeat";
 
 export type CalmSoundFormat = "m4a" | "mp3" | "webm" | "wav";
 
@@ -22,6 +30,7 @@ export type CalmSoundSource = {
 export type CalmSound = {
   id: CalmSoundId;
   slug: string;
+  volume: 1 | 2;
   title: string;
   summary: string;
   category: CalmCategoryId;
@@ -39,7 +48,7 @@ export type CalmSound = {
   licenceRecordId: string;
   attributionRequired: boolean;
   attributionText: string | null;
-  visual: "rain" | "piano" | "ocean" | "night";
+  visual: "rain" | "piano" | "ocean" | "night" | "tree" | "fire" | "storm" | "pulse";
 };
 
 export type CalmCategory = {

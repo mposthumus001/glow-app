@@ -16,8 +16,11 @@ import { validateCalmSoundCatalogue } from "./sounds/validateCatalogue.ts";
 
 describe("Calm catalogue", () => {
   it("keeps a small finite active library", () => {
-    assert.equal(getActiveSounds("preview").length, 4);
-    assert.equal(CALM_CATEGORIES.length, 4);
+    assert.equal(getActiveSounds("preview").length, 10);
+    assert.equal(CALM_CATEGORIES.length, 6);
+    assert.equal(CALM_SOUNDS.filter((s) => s.volume === 2).length, 6);
+    assert.equal(CALM_SOUNDS.filter((s) => s.volume === 1).length, 4);
+    assert.equal(new Set(CALM_SOUNDS.map((s) => s.checksum)).size, 10);
   });
 
   it("resolves sounds by id and category", () => {

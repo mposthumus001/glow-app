@@ -19,6 +19,7 @@ export type PlaybackStatus =
 export type SleepTimerMinutes = 0 | 15 | 30 | 45 | 60;
 
 export type CalmPlayerSnapshot = {
+  mix: readonly import("./player/SoundMixer.ts").MixLayer[] | null;
   soundId: CalmSoundId | null;
   status: PlaybackStatus;
   volume: number;

@@ -20,6 +20,7 @@ import { getCalmPlayerService } from "../player/CalmPlayerService";
 import type { CalmCategoryId, CalmSoundId } from "../types";
 import type { CalmSoundsMode } from "../sounds/types";
 import { CalmPlayerPanel } from "./CalmPlayerPanel";
+import { MixerPanel } from "./MixerPanel";
 import { SoundCard } from "./SoundCard";
 
 /**
@@ -31,6 +32,7 @@ export function CalmScreen({ mode }: { mode: Exclude<CalmSoundsMode, "off"> }) {
   const service = getCalmPlayerService();
   const sounds = getActiveSounds(mode);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [volume, setVolume] = useState<1 | 2 | "all">(2);
   const [filter, setFilter] = useState<CalmCategoryId | "all">("all");
 
   useEffect(() => {
@@ -39,8 +41,8 @@ export function CalmScreen({ mode }: { mode: Exclude<CalmSoundsMode, "off"> }) {
     return () => window.clearInterval(id);
   }, [snapshot.sleepTimerEndsAt]);
 
-  const visibleSounds =
-    filter === "all" ? sounds : getSoundsByCategory(filter, mode);
+  const visibleSounds = (filter === "all" ? sounds : getSoundsByCategory(filter, mode))
+    .filter((item) => mode !== "preview" || volume === "all" || item.volume === volume);
 
   const favourite =
     snapshot.favouriteSoundIds
@@ -49,6 +51,10 @@ export function CalmScreen({ mode }: { mode: Exclude<CalmSoundsMode, "off"> }) {
   const recent = getSoundById(snapshot.recentSoundId, mode);
 
   function handlePlayToggle(soundId: CalmSoundId) {
+    if (snapshot.mix) {
+      void service.selectAndPlay(soundId);
+      return;
+    }
     if (snapshot.soundId === soundId && snapshot.status === "playing") {
       service.pause();
       return;
@@ -70,7 +76,7 @@ export function CalmScreen({ mode }: { mode: Exclude<CalmSoundsMode, "off"> }) {
           title={mode === "preview" ? "Quiet Hours" : "Sounds"}
           subtitle={
             mode === "preview"
-              ? "Volume 1 · Four sounds for the small hours."
+              ? "Two volumes · Ten sounds for the small hours."
               : "A gentle background when a little quiet may help."
           }
         />
@@ -78,6 +84,8 @@ export function CalmScreen({ mode }: { mode: Exclude<CalmSoundsMode, "off"> }) {
         <p className="mb-6 max-w-prose text-sm leading-relaxed text-glow-text-secondary">
           Nothing plays automatically. Sounds repeat until you stop them or the sleep timer ends.
         </p>
+
+        {mode === "preview" && <MixerPanel sounds={sounds} snapshot={snapshot} />}
 
         {!snapshot.soundId && (favourite || recent) && (
           <section
@@ -146,33 +154,23 @@ export function CalmScreen({ mode }: { mode: Exclude<CalmSoundsMode, "off"> }) {
           </section>
         )}
 
-        <section aria-labelledby="calm-library-heading">
+        <section id="sound-library" className="scroll-mt-24" aria-labelledby="calm-library-heading">
           <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
             <h2
               id="calm-library-heading"
               className="text-sm font-medium text-glow-text-secondary"
             >
-              Sound library
+              {filter === "all" ? "Sound library" : CALM_CATEGORIES.find((c) => c.id === filter)?.title}
             </h2>
-            <div
-              className="flex flex-wrap gap-2"
-              role="group"
-              aria-label="Filter by category"
-            >
-              <FilterChip
-                active={filter === "all"}
-                onClick={() => setFilter("all")}
-                label="All"
-              />
-              {CALM_CATEGORIES.map((category) => (
-                <FilterChip
-                  key={category.id}
-                  active={filter === category.id}
-                  onClick={() => setFilter(category.id)}
-                  label={category.title}
-                />
-              ))}
-            </div>
+            {mode === "preview" && (
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Choose volume">
+                {([2, 1, "all"] as const).map((value) => (
+                  <FilterChip key={value} active={filter === "all" && volume === value}
+                    onClick={() => { setVolume(value); setFilter("all"); }}
+                    label={value === "all" ? "All sounds" : `Volume ${value}`} />
+                ))}
+              </div>
+            )}
           </div>
 
           {sounds.length === 0 ? (
@@ -189,13 +187,13 @@ export function CalmScreen({ mode }: { mode: Exclude<CalmSoundsMode, "off"> }) {
                 <li key={sound.id}>
                   <SoundCard
                     sound={sound}
-                    selected={snapshot.soundId === sound.id}
+                    selected={!snapshot.mix && snapshot.soundId === sound.id}
                     playing={
-                      snapshot.soundId === sound.id &&
+                      !snapshot.mix && snapshot.soundId === sound.id &&
                       snapshot.status === "playing"
                     }
                     loading={
-                      snapshot.soundId === sound.id &&
+                      !snapshot.mix && snapshot.soundId === sound.id &&
                       snapshot.status === "loading"
                     }
                     onPlay={handlePlayToggle}
@@ -218,7 +216,11 @@ export function CalmScreen({ mode }: { mode: Exclude<CalmSoundsMode, "off"> }) {
               <li key={category.id}>
                 <button
                   type="button"
-                  onClick={() => setFilter(category.id)}
+                  onClick={() => {
+                    setVolume("all");
+                    setFilter(category.id);
+                    document.getElementById("sound-library")?.scrollIntoView();
+                  }}
                   className={cn(
                     "w-full rounded-glow-card border p-4 text-left transition-colors",
                     "border-glow-card-border bg-glow-card hover:bg-glow-card-elevated",

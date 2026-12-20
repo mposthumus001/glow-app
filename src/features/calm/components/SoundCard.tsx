@@ -1,6 +1,6 @@
 "use client";
 
-import { CloudRain, Moon, Waves, Music } from "lucide-react";
+import { CloudRain, Moon, Waves, Music, Trees, Flame, CloudLightning, HeartPulse } from "lucide-react";
 
 import { cn } from "@/lib/utils/cn";
 
@@ -10,6 +10,10 @@ const VISUAL: Record<
   CalmSound["visual"],
   { icon: typeof CloudRain; wash: string }
 > = {
+  tree: { icon: Trees, wash: "from-[#509981]/25 to-transparent" },
+  fire: { icon: Flame, wash: "from-[#dc895b]/25 to-transparent" },
+  storm: { icon: CloudLightning, wash: "from-[#687395]/25 to-transparent" },
+  pulse: { icon: HeartPulse, wash: "from-[#ce7795]/25 to-transparent" },
   rain: {
     icon: CloudRain,
     wash: "from-[#6c7bff]/25 to-transparent",

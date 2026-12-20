@@ -65,7 +65,7 @@ export function CalmMiniPlayer() {
         </button>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-glow-text">
-            {sound.title}
+            {snapshot.mix ? "Quiet Hours mix" : sound.title}
           </p>
           <p className="truncate text-xs text-glow-text-tertiary">
             {statusText}

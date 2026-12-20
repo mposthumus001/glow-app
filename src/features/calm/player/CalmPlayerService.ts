@@ -25,6 +25,7 @@ import {
   sleepTimerEndsAt,
   CalmSnapshotCache,
 } from "./playerLogic.ts";
+import { SoundMixer, validMix, type MixLayer } from "./SoundMixer.ts";
 import { SleepTimerScheduler } from "./SleepTimerScheduler.ts";
 
 export type CalmPlayerServiceOptions = {
@@ -43,6 +44,7 @@ export type CalmPlayerServiceOptions = {
  */
 export class CalmPlayerService {
   private audio: HTMLAudioElement | null = null;
+  private mixer: SoundMixer | null = null;
   private loadedSoundId: CalmSoundId | null = null;
   private readonly cache = new CalmSnapshotCache();
   private readonly createAudio: () => HTMLAudioElement;
@@ -119,6 +121,39 @@ export class CalmPlayerService {
     return this.cache.getSnapshot();
   }
 
+  async playMix(layers: readonly MixLayer[]): Promise<void> {
+    const sounds = getSoundsForMode(this.getMode());
+    if (!validMix(layers, sounds) || !this.selectSound(layers[0].id) || !this.audio) return;
+    try {
+      const mixer = new SoundMixer();
+      this.mixer = mixer;
+      mixer.connect(this.audio, this.createAudio, layers.map((layer) =>
+        sounds.find((sound) => sound.id === layer.id)!), () => {
+        if (this.mixer === mixer) this.failMix();
+      });
+      this.patch({ mix: layers });
+      this.updateMediaMetadata("Quiet Hours mix");
+      await this.playInternal();
+    } catch {
+      this.failMix();
+    }
+  }
+
+  setMixLevel(id: CalmSoundId, level: number): void {
+    if (!this.state.mix || !this.mixer) return;
+    const mix = this.state.mix.map((layer) =>
+      layer.id === id ? { id, level: clampVolume(level) } : layer);
+    this.mixer.adjust(mix, this.state.volume);
+    this.patch({ mix });
+  }
+
+  private failMix(): void {
+    this.pause();
+    this.teardownAudioElement();
+    this.clearSleepTimer();
+    this.patch({ mix: null, status: "error", errorMessage: "This mix couldn’t play. Try again or choose one sound." });
+  }
+
   selectSound(soundId: CalmSoundId): boolean {
     this.ensureHydrated();
     const sound = getSoundById(soundId, this.getMode());
@@ -130,6 +165,10 @@ export class CalmPlayerService {
       return false;
     }
 
+    if (this.mixer) {
+      this.teardownAudioElement();
+      this.patch({ mix: null });
+    }
     let audio: HTMLAudioElement;
     try {
       audio = this.ensureAudio();
@@ -206,6 +245,7 @@ export class CalmPlayerService {
   pause(): void {
     this.operationToken += 1;
     this.playRequested = false;
+    this.mixer?.pauseExtras();
     this.audio?.pause();
     if (this.state.soundId) {
       this.patch({ status: "paused", errorMessage: null });
@@ -220,6 +260,7 @@ export class CalmPlayerService {
   stop(): void {
     this.operationToken += 1;
     this.playRequested = false;
+    this.mixer?.pauseExtras(true);
     if (this.audio) {
       this.audio.pause();
       this.resetCurrentTime(this.audio);
@@ -235,7 +276,8 @@ export class CalmPlayerService {
 
   setVolume(volume: number): void {
     const next = clampVolume(volume);
-    if (this.audio) this.audio.volume = next;
+    if (this.mixer && this.state.mix) this.mixer.adjust(this.state.mix, next);
+    else if (this.audio) this.audio.volume = next;
     this.patch({ volume: next });
     this.persist();
   }
@@ -319,12 +361,14 @@ export class CalmPlayerService {
 
     const token = ++this.operationToken;
     this.playRequested = true;
-    audio.volume = this.state.volume;
+    if (this.mixer && this.state.mix) this.mixer.adjust(this.state.mix, this.state.volume);
+    else audio.volume = this.state.volume;
     audio.loop = sound.loop;
     this.patch({ status: "loading", errorMessage: null });
 
     try {
-      await audio.play();
+      if (this.mixer) await this.mixer.play();
+      else await audio.play();
       if (token !== this.operationToken || !this.playRequested) return;
       this.patch({
         status: "playing",
@@ -332,10 +376,11 @@ export class CalmPlayerService {
         recentSoundId: sound.id,
       });
       this.persist();
-      this.updateMediaMetadata(sound.title);
+      this.updateMediaMetadata(this.mixer ? "Quiet Hours mix" : sound.title);
       this.setMediaPlaybackState("playing");
     } catch (error) {
       if (token !== this.operationToken) return;
+      if (this.mixer) return this.failMix();
       this.playRequested = false;
       const name =
         error && typeof error === "object" && "name" in error
@@ -413,6 +458,7 @@ export class CalmPlayerService {
   };
 
   private readonly handlePause = () => {
+    if (this.audio?.paused) this.mixer?.pauseExtras();
     if (this.state.status === "playing") {
       this.patch({ status: "paused" });
     }
@@ -431,6 +477,7 @@ export class CalmPlayerService {
 
   private readonly handleStalled = () => {
     if (!this.playRequested) return;
+    if (this.mixer) return this.failMix();
     this.patch({
       status: "error",
       errorMessage: calmErrorMessage(
@@ -442,6 +489,7 @@ export class CalmPlayerService {
   };
 
   private readonly handleAudioError = () => {
+    if (this.mixer) return this.failMix();
     this.playRequested = false;
     const unsupported = this.audio?.error?.code === 4;
     const offline =
@@ -456,6 +504,7 @@ export class CalmPlayerService {
   };
 
   private readonly handleEnded = () => {
+    this.mixer?.pauseExtras(true);
     this.playRequested = false;
     if (this.audio) this.resetCurrentTime(this.audio);
     this.patch({ status: this.state.soundId ? "paused" : "idle" });
@@ -466,6 +515,7 @@ export class CalmPlayerService {
     if (this.state.sleepTimerEndsAt == null) return;
     this.operationToken += 1;
     this.playRequested = false;
+    this.mixer?.pauseExtras(true);
     if (this.audio) {
       this.audio.pause();
       this.resetCurrentTime(this.audio);
@@ -484,6 +534,8 @@ export class CalmPlayerService {
   }
 
   private teardownAudioElement(): void {
+    this.mixer?.dispose();
+    this.mixer = null;
     if (!this.audio) return;
     this.audio.removeEventListener("playing", this.handlePlaying);
     this.audio.removeEventListener("pause", this.handlePause);

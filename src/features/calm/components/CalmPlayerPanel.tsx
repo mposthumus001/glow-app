@@ -76,12 +76,12 @@ export function CalmPlayerPanel({
             aria-live="polite"
             aria-atomic="true"
           >
-            {sound?.title ?? "Choose a sound"}
+            {snapshot.mix ? "Quiet Hours mix" : sound?.title ?? "Choose a sound"}
           </p>
           <p className="mt-1 text-sm text-glow-text-secondary">{statusLabel}</p>
           {sound ? (
             <p className="mt-0.5 text-xs text-glow-text-tertiary">
-              {sound.categoryLabel}
+              {snapshot.mix ? snapshot.mix.length + " sounds" : sound.categoryLabel}
               {sound.loop ? " · Continuous" : null}
             </p>
           ) : null}
@@ -125,9 +125,11 @@ export function CalmPlayerPanel({
         </button>
 
         <button
+          hidden={Boolean(snapshot.mix)}
           type="button"
           className={cn(
             controlButtonClass,
+            snapshot.mix && "hidden",
             favouriteActive && "border-glow-primary/40 text-glow-primary-light",
           )}
           aria-label={

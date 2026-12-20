@@ -4,7 +4,8 @@ import { join } from "node:path";
 import type { CalmSound } from "./types.ts";
 
 export async function loadAudio(sound: CalmSound) {
-  const key = Buffer.from(process.env.QUIET_HOURS_KEY ?? "", "hex");
+  const secret = sound.volume === 2 ? process.env.QUIET_HOURS_VOL2_KEY : process.env.QUIET_HOURS_KEY;
+  const key = Buffer.from(secret ?? "", "hex");
   const file = await readFile(join(process.cwd(), "audio", "quiet-hours", sound.id + ".enc"));
   const decipher = createDecipheriv("aes-256-gcm", key, file.subarray(0, 12));
   decipher.setAAD(Buffer.from(sound.id));

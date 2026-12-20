@@ -2,9 +2,18 @@ import { createCipheriv, randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const key = Buffer.from(process.env.QUIET_HOURS_KEY ?? "", "hex");
-if (key.length !== 32) throw new Error("Set QUIET_HOURS_KEY to a 32-byte hex key");
-const tracks = {
+const second = process.argv[3] === "2";
+const keyName = second ? "QUIET_HOURS_VOL2_KEY" : "QUIET_HOURS_KEY";
+const key = Buffer.from(process.env[keyName] ?? "", "hex");
+if (key.length !== 32) throw new Error(`Set ${keyName} to a 32-byte hex key`);
+const tracks = second ? {
+  "rain-through-an-open-window": "Glow-Rain-Through-an-Open-Window.m4a",
+  "the-last-embers": "Glow-The-Last-Embers.m4a",
+  "whispers-in-the-forest": "Glow-Whispers-in-the-Forest.m4a",
+  "distant-summer-storm": "Glow-Distant-Summer-Storm.m4a",
+  "moonlight-lullaby": "Glow-Moonlight-Lullaby.m4a",
+  "mums-heartbeat": "Glow-Mums-Heartbeat.m4a",
+} : {
   "rain-at-3am": "Glow-Rain-at-3am-Soft.m4a",
   "rain-in-the-garden": "Glow-Rain-in-the-Garden.m4a",
   "sleepy-ocean": "Glow-Sleepy-Ocean.m4a",

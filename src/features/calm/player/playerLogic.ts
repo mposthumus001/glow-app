@@ -13,6 +13,7 @@ export function createInitialSnapshot(
   partial?: Partial<CalmPlayerSnapshot>,
 ): CalmPlayerSnapshot {
   return {
+    mix: null,
     soundId: null,
     status: "idle",
     volume: DEFAULT_VOLUME,
@@ -34,6 +35,7 @@ export function snapshotsEqual(
   b: CalmPlayerSnapshot,
 ): boolean {
   return (
+    a.mix === b.mix &&
     a.soundId === b.soundId &&
     a.status === b.status &&
     a.volume === b.volume &&
