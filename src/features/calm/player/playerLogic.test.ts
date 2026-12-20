@@ -28,21 +28,21 @@ describe("playerLogic volume", () => {
 describe("playerLogic selection", () => {
   it("selecting a new sound leaves a loading state and updates recent", () => {
     const current = createInitialSnapshot({
-      soundId: "soft-rain",
+      soundId: "rain-at-3am",
       status: "playing",
     });
-    const next = selectSoundSnapshot(current, "gentle-waves");
-    assert.equal(next.soundId, "gentle-waves");
+    const next = selectSoundSnapshot(current, "sleepy-ocean");
+    assert.equal(next.soundId, "sleepy-ocean");
     assert.equal(next.status, "loading");
-    assert.equal(next.recentSoundId, "gentle-waves");
+    assert.equal(next.recentSoundId, "sleepy-ocean");
     assert.equal(next.errorMessage, null);
   });
 
   it("only one selected sound exists at a time", () => {
-    const a = selectSoundSnapshot(createInitialSnapshot(), "soft-rain");
-    const b = selectSoundSnapshot(a, "steady-hush");
-    assert.equal(b.soundId, "steady-hush");
-    assert.notEqual(b.soundId, "soft-rain");
+    const a = selectSoundSnapshot(createInitialSnapshot(), "rain-at-3am");
+    const b = selectSoundSnapshot(a, "rain-in-the-garden");
+    assert.equal(b.soundId, "rain-in-the-garden");
+    assert.notEqual(b.soundId, "rain-at-3am");
   });
 });
 
@@ -80,7 +80,7 @@ describe("playerLogic sleep timer", () => {
     assert.equal(sleepTimerRemainingMs(6_000, now), 1_000);
 
     const active = createInitialSnapshot({
-      soundId: "soft-rain",
+      soundId: "rain-at-3am",
       status: "playing",
       sleepTimerMinutes: 15,
       sleepTimerEndsAt: 4_000,
@@ -113,8 +113,8 @@ describe("playerLogic sleep timer", () => {
         sleepTimerMinutes: 15,
         sleepTimerEndsAt: 1,
         volume: 0.55,
-        favouriteSoundIds: ["soft-rain"],
-        recentSoundId: "soft-rain",
+        favouriteSoundIds: ["rain-at-3am"],
+        recentSoundId: "rain-at-3am",
       }),
     );
     const afterLogout = logoutSnapshot(expired);
@@ -123,7 +123,7 @@ describe("playerLogic sleep timer", () => {
     assert.equal(afterLogout.status, "idle");
     assert.equal(afterLogout.soundId, null);
     assert.equal(afterLogout.volume, 0.55);
-    assert.deepEqual(afterLogout.favouriteSoundIds, ["soft-rain"]);
+    assert.deepEqual(afterLogout.favouriteSoundIds, ["rain-at-3am"]);
   });
 });
 

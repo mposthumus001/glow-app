@@ -15,19 +15,19 @@ describe("Calm persistence", () => {
     const raw = serializePersistedPrefs({
       version: 2,
       volume: 0.42,
-      favouriteSoundIds: ["soft-rain"],
-      favouriteSoundId: "soft-rain",
-      recentSoundId: "gentle-waves",
-      selectedSoundId: "gentle-waves",
+      favouriteSoundIds: ["rain-at-3am"],
+      favouriteSoundId: "rain-at-3am",
+      recentSoundId: "sleepy-ocean",
+      selectedSoundId: "sleepy-ocean",
     });
     const parsed = parsePersistedPrefs(raw);
     assert.deepEqual(parsed, {
       version: 2,
       volume: 0.42,
-      favouriteSoundIds: ["soft-rain"],
-      favouriteSoundId: "soft-rain",
-      recentSoundId: "gentle-waves",
-      selectedSoundId: "gentle-waves",
+      favouriteSoundIds: ["rain-at-3am"],
+      favouriteSoundId: "rain-at-3am",
+      recentSoundId: "sleepy-ocean",
+      selectedSoundId: "sleepy-ocean",
     });
   });
 
@@ -35,14 +35,14 @@ describe("Calm persistence", () => {
     const parsed = parsePersistedPrefs(
       JSON.stringify({
         volume: 9,
-        favouriteSoundIds: ["nope", "soft-rain", "soft-rain"],
-        recentSoundId: "soft-rain",
+        favouriteSoundIds: ["nope", "rain-at-3am", "rain-at-3am"],
+        recentSoundId: "rain-at-3am",
         selectedSoundId: null,
       }),
     );
     assert.equal(parsed?.volume, 1);
-    assert.deepEqual(parsed?.favouriteSoundIds, ["soft-rain"]);
-    assert.equal(parsed?.recentSoundId, "soft-rain");
+    assert.deepEqual(parsed?.favouriteSoundIds, ["rain-at-3am"]);
+    assert.equal(parsed?.recentSoundId, "rain-at-3am");
   });
 
   it("does not persist a sleep timer", () => {
@@ -69,16 +69,16 @@ describe("Calm persistence", () => {
     writePersistedPrefs(storage, {
       version: 2,
       volume: 0.2,
-      favouriteSoundIds: ["quiet-evening"],
-      recentSoundId: "quiet-evening",
-      selectedSoundId: "quiet-evening",
+      favouriteSoundIds: ["little-fireflies"],
+      recentSoundId: "little-fireflies",
+      selectedSoundId: "little-fireflies",
     });
 
     assert.ok(store.has(CALM_PREFS_STORAGE_KEY));
     const prefs = readPersistedPrefsV2(storage);
-    assert.deepEqual(prefs?.favouriteSoundIds, ["quiet-evening"]);
+    assert.deepEqual(prefs?.favouriteSoundIds, ["little-fireflies"]);
     assert.equal(prefs?.volume, 0.2);
-    assert.equal(readPersistedPrefs(storage)?.favouriteSoundId, "quiet-evening");
+    assert.equal(readPersistedPrefs(storage)?.favouriteSoundId, "little-fireflies");
   });
 
   it("returns null for corrupt storage", () => {
@@ -90,13 +90,13 @@ describe("Calm persistence", () => {
     const parsed = parsePersistedPrefs(
       JSON.stringify({
         volume: "invalid",
-        favouriteSoundId: "soft-rain",
+        favouriteSoundId: "rain-at-3am",
         selectedSoundId: "unknown",
       }),
     );
     assert.equal(parsed?.version, 2);
     assert.equal(parsed?.volume, 0.7);
-    assert.deepEqual(parsed?.favouriteSoundIds, ["soft-rain"]);
+    assert.deepEqual(parsed?.favouriteSoundIds, ["rain-at-3am"]);
     assert.equal(parsed?.selectedSoundId, null);
   });
 });

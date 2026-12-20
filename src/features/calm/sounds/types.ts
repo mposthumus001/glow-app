@@ -2,15 +2,15 @@ export type CalmSoundsMode = "off" | "preview" | "production";
 
 export type CalmCategoryId =
   | "rain"
-  | "white-noise"
+  | "piano"
   | "ocean"
   | "night";
 
 export type CalmSoundId =
-  | "soft-rain"
-  | "steady-hush"
-  | "gentle-waves"
-  | "quiet-evening";
+  | "rain-at-3am"
+  | "rain-in-the-garden"
+  | "sleepy-ocean"
+  | "little-fireflies";
 
 export type CalmSoundFormat = "m4a" | "mp3" | "webm" | "wav";
 
@@ -39,7 +39,7 @@ export type CalmSound = {
   licenceRecordId: string;
   attributionRequired: boolean;
   attributionText: string | null;
-  visual: "rain" | "hush" | "ocean" | "night";
+  visual: "rain" | "piano" | "ocean" | "night";
 };
 
 export type CalmCategory = {

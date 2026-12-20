@@ -23,7 +23,7 @@ import { CalmPlayerPanel } from "./CalmPlayerPanel";
 import { SoundCard } from "./SoundCard";
 
 /**
- * Preview-only placeholder sounds catalogue and shared player.
+ * Sounds catalogue and shared player.
  */
 export function CalmScreen({ mode }: { mode: Exclude<CalmSoundsMode, "off"> }) {
   const snapshot = useCalmPlayer();
@@ -67,22 +67,19 @@ export function CalmScreen({ mode }: { mode: Exclude<CalmSoundsMode, "off"> }) {
     <div className="overflow-y-auto pt-safe">
       <GlowContainer size="md" as="div" className="pb-10 pt-6">
         <PageHeader
-          title={mode === "preview" ? "Sounds preview" : "Sounds"}
+          title={mode === "preview" ? "Quiet Hours" : "Sounds"}
           subtitle={
             mode === "preview"
-              ? "Temporary sound loops for private beta testing."
+              ? "Volume 1 · Four sounds for the small hours."
               : "A gentle background when a little quiet may help."
           }
         />
 
         <p className="mb-6 max-w-prose text-sm leading-relaxed text-glow-text-secondary">
-          {mode === "preview"
-            ? "These short, low-fidelity loops are for private QA only, not finished soundscapes."
-            : "Choose a sound when you are ready."}{" "}
-          Nothing plays automatically.
+          Nothing plays automatically. Sounds repeat until you stop them or the sleep timer ends.
         </p>
 
-        {(favourite || recent) && (
+        {!snapshot.soundId && (favourite || recent) && (
           <section
             className="mb-6"
             aria-labelledby="calm-return-heading"
@@ -132,20 +129,22 @@ export function CalmScreen({ mode }: { mode: Exclude<CalmSoundsMode, "off"> }) {
           </section>
         )}
 
-        <section className="mb-8" aria-labelledby="calm-player-heading">
-          <h2
-            id="calm-player-heading"
-            className="mb-3 text-sm font-medium text-glow-text-secondary"
-          >
-            Player
-          </h2>
-          <CalmPlayerPanel
-            snapshot={snapshot}
-            reducedMotion={reducedMotion}
-            nowMs={nowMs}
-            mode={mode}
-          />
-        </section>
+        {snapshot.soundId && (
+          <section className="mb-8" aria-labelledby="calm-player-heading">
+            <h2
+              id="calm-player-heading"
+              className="mb-3 text-sm font-medium text-glow-text-secondary"
+            >
+              Player
+            </h2>
+            <CalmPlayerPanel
+              snapshot={snapshot}
+              reducedMotion={reducedMotion}
+              nowMs={nowMs}
+              mode={mode}
+            />
+          </section>
+        )}
 
         <section aria-labelledby="calm-library-heading">
           <div className="mb-3 flex flex-wrap items-end justify-between gap-3">

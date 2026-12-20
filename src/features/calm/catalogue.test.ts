@@ -21,20 +21,22 @@ describe("Calm catalogue", () => {
   });
 
   it("resolves sounds by id and category", () => {
-    const rain = getSoundById("soft-rain", "preview");
+    const rain = getSoundById("rain-at-3am", "preview");
     assert.ok(rain);
-    assert.equal(rain?.category, "rain");
+    assert.equal(rain?.category, "piano");
     assert.equal(getSoundsByCategory("ocean", "preview").length, 1);
-    assert.equal(isCalmSoundId("soft-rain"), true);
+    assert.equal(isCalmSoundId("rain-at-3am"), true);
     assert.equal(isCalmSoundId("not-a-sound"), false);
   });
 
-  it("marks placeholder assets and continuous loops", () => {
+  it("keeps Quiet Hours in preview with continuous playback", () => {
     for (const sound of CALM_SOUNDS) {
       assert.equal(sound.previewOnly, true);
       assert.equal(sound.productionApproved, false);
       assert.equal(sound.loop, true);
-      assert.ok(sound.source.src.startsWith("/calm/placeholders/"));
+      assert.equal(sound.source.src, `/calm/audio/${sound.id}.v1.m4a`);
+      assert.equal(sound.source.format, "m4a");
+      assert.equal(sound.durationLabel, "5:20");
     }
   });
 
@@ -46,7 +48,7 @@ describe("Calm catalogue", () => {
   it("keeps preview and production catalogues strictly separate", () => {
     assert.equal(PRODUCTION_SOUND_CATALOGUE.length, 0);
     assert.equal(getActiveSounds("production").length, 0);
-    assert.equal(getSoundById("soft-rain", "production"), null);
+    assert.equal(getSoundById("rain-at-3am", "production"), null);
     assert.equal(
       resolveCalmSoundsMode({
         previewEnabled: true,

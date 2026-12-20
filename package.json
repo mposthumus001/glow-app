@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node --experimental-strip-types --test src/features/calm/sounds/serveAudio.test.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

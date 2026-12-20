@@ -67,8 +67,8 @@ describe("CalmPlayerService single-owner playback", () => {
     const unsubscribe = service.subscribe(() => undefined);
     assert.equal(audios.length, 0);
 
-    assert.equal(service.selectSound("soft-rain"), true);
-    assert.equal(service.selectSound("gentle-waves"), true);
+    assert.equal(service.selectSound("rain-at-3am"), true);
+    assert.equal(service.selectSound("sleepy-ocean"), true);
     assert.equal(audios.length, 1);
     unsubscribe();
     release();
@@ -77,7 +77,7 @@ describe("CalmPlayerService single-owner playback", () => {
 
   it("requires an explicit play call after selection", async () => {
     const { service, audios } = createHarness();
-    service.selectSound("soft-rain");
+    service.selectSound("rain-at-3am");
     assert.equal(audios[0].playCalls, 0);
     audios[0].dispatchEvent(new Event("canplay"));
     assert.equal(service.getSnapshot().status, "paused");
@@ -89,7 +89,7 @@ describe("CalmPlayerService single-owner playback", () => {
 
   it("pause retains position while stop resets position and clears timer", async () => {
     const { service, audios } = createHarness();
-    await service.selectAndPlay("soft-rain");
+    await service.selectAndPlay("rain-at-3am");
     audios[0].currentTime = 4.5;
     service.setSleepTimer(15, 1_000);
 
@@ -100,21 +100,21 @@ describe("CalmPlayerService single-owner playback", () => {
 
     service.stop();
     assert.equal(audios[0].currentTime, 0);
-    assert.equal(service.getSnapshot().soundId, "soft-rain");
+    assert.equal(service.getSnapshot().soundId, "rain-at-3am");
     assert.equal(service.getSnapshot().status, "paused");
     assert.equal(service.getSnapshot().sleepTimerEndsAt, null);
   });
 
   it("switching tracks replaces the source on the same audio element", async () => {
     const { service, audios } = createHarness();
-    await service.selectAndPlay("soft-rain");
+    await service.selectAndPlay("rain-at-3am");
     audios[0].currentTime = 3;
-    await service.selectAndPlay("steady-hush");
+    await service.selectAndPlay("rain-in-the-garden");
 
     assert.equal(audios.length, 1);
-    assert.equal(audios[0].src, "/calm/placeholders/steady-hush.wav");
+    assert.equal(audios[0].src, "/calm/audio/rain-in-the-garden.v1.m4a");
     assert.equal(audios[0].currentTime, 0);
-    assert.equal(service.getSnapshot().soundId, "steady-hush");
+    assert.equal(service.getSnapshot().soundId, "rain-in-the-garden");
     assert.equal(service.getSnapshot().status, "playing");
   });
 
@@ -122,7 +122,7 @@ describe("CalmPlayerService single-owner playback", () => {
     const { service, audios } = createHarness();
     const releaseOwner = service.acquireOwner();
     const leaveSoundsRoute = service.subscribe(() => undefined);
-    await service.selectAndPlay("soft-rain");
+    await service.selectAndPlay("rain-at-3am");
 
     leaveSoundsRoute();
     const enterAnotherRoute = service.subscribe(() => undefined);
@@ -137,17 +137,17 @@ describe("CalmPlayerService single-owner playback", () => {
 
   it("updates active audio volume and safely persists favourites", () => {
     const { service, audios, store } = createHarness();
-    service.selectSound("quiet-evening");
+    service.selectSound("little-fireflies");
     service.setVolume(0.31);
     service.toggleFavourite();
 
     assert.equal(audios[0].volume, 0.31);
     assert.deepEqual(service.getSnapshot().favouriteSoundIds, [
-      "quiet-evening",
+      "little-fireflies",
     ]);
     assert.match(
       store.get(CALM_PREFS_STORAGE_KEY) ?? "",
-      /"favouriteSoundIds":\["quiet-evening"\]/,
+      /"favouriteSoundIds":\["little-fireflies"\]/,
     );
   });
 
@@ -156,14 +156,14 @@ describe("CalmPlayerService single-owner playback", () => {
       JSON.stringify({
         version: 2,
         volume: 0.4,
-        favouriteSoundIds: ["soft-rain"],
-        recentSoundId: "soft-rain",
-        selectedSoundId: "soft-rain",
+        favouriteSoundIds: ["rain-at-3am"],
+        recentSoundId: "rain-at-3am",
+        selectedSoundId: "rain-at-3am",
       }),
     );
 
     const snapshot = service.getSnapshot();
-    assert.equal(snapshot.soundId, "soft-rain");
+    assert.equal(snapshot.soundId, "rain-at-3am");
     assert.equal(snapshot.status, "idle");
     assert.equal(audios.length, 0);
   });
@@ -171,7 +171,7 @@ describe("CalmPlayerService single-owner playback", () => {
   it("rejects unknown sound ids without creating audio", () => {
     const { service, audios } = createHarness();
     assert.equal(
-      service.selectSound("unknown" as "soft-rain"),
+      service.selectSound("unknown" as "rain-at-3am"),
       false,
     );
     assert.equal(audios.length, 0);
@@ -180,14 +180,14 @@ describe("CalmPlayerService single-owner playback", () => {
 
   it("surfaces a calm playback error without exposing the source", async () => {
     const { service, audios } = createHarness();
-    service.selectSound("soft-rain");
+    service.selectSound("rain-at-3am");
     audios[0].dispatchEvent(new Event("error"));
 
     assert.equal(service.getSnapshot().status, "error");
     assert.match(service.getSnapshot().errorMessage ?? "", /could not be loaded/i);
     assert.doesNotMatch(
       service.getSnapshot().errorMessage ?? "",
-      /placeholders|\.wav|DOMException|MediaError/,
+      /audio\/|\.m4a|\.wav|DOMException|MediaError/,
     );
 
     const loadCalls = audios[0].loadCalls;
@@ -211,7 +211,7 @@ describe("CalmPlayerService single-owner playback", () => {
       getStorage: () => null,
       sleepTimerScheduler: scheduler,
     });
-    service.selectSound("soft-rain");
+    service.selectSound("rain-at-3am");
     service.setSleepTimer(15);
 
     service.handleLogout();

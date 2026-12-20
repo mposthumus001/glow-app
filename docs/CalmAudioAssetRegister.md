@@ -44,7 +44,29 @@ without retained proof are rejected.
   URL.
 - Record a lowercase SHA-256 checksum of the exact deployed bytes.
 
-## Current preview-only records
+## Quiet Hours, Volume 1
+
+These original pieces were composed and synthesised for Glow without third-party samples.
+The listening masters and studio register are in the private archive `Glow-Quiet-Hours-Vol-1.zip`.
+All four are preview only, pending release review and physical device listening tests.
+Each file is 320 seconds of stereo AAC-LC at 48 kHz, nominally 128 kbps.
+No external attribution is required for the private beta.
+
+| ID | Title | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| rain-at-3am | Rain at 3am | 5192123 | `ee4a642957e3cf06c11d448ff40b1722b170f636d001e8bf28777ce4ea24bee4` |
+| rain-in-the-garden | Rain in the Garden | 5201664 | `bb9911c6b6880c9cae94c2ba930ee84633b4f0f3468add4673964c15b930bac7` |
+| sleepy-ocean | Sleepy Ocean | 5199550 | `c965d56989216cc58d1603cfab5c11132eb49d00d20a2520dd53561c243ceccb` |
+| little-fireflies | Little Fireflies | 5252298 | `f90c64c0961826708024a8a71c0916e21b6370164c36e5b54e69c1c51442a99e` |
+
+The server requires a signed-in, onboarded account and preview mode. It serves
+`/calm/audio/<id>.v1.m4a` from authenticated AES-256-GCM files outside the public
+directory. Keep `QUIET_HOURS_KEY` server-only (32 bytes encoded as hex).
+To repack with that variable set, run `node scripts/pack-quiet-hours.mjs <masters-directory>`
+from the project root. Verify decoded file checksums before deployment.
+Never commit the key or the plain masters.
+
+## Retired placeholder records
 
 The four files in `public/calm/placeholders/` are procedurally generated,
 Glow-owned, private-QA placeholders. Each is an 8-second, mono, 22.05 kHz,

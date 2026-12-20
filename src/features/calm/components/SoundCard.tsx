@@ -1,6 +1,6 @@
 "use client";
 
-import { CloudRain, Moon, Waves, Wind } from "lucide-react";
+import { CloudRain, Moon, Waves, Music } from "lucide-react";
 
 import { cn } from "@/lib/utils/cn";
 
@@ -14,8 +14,8 @@ const VISUAL: Record<
     icon: CloudRain,
     wash: "from-[#6c7bff]/25 to-transparent",
   },
-  hush: {
-    icon: Wind,
+  piano: {
+    icon: Music,
     wash: "from-[#b694ff]/20 to-transparent",
   },
   ocean: {
@@ -96,11 +96,9 @@ export function SoundCard({
           <p className="mt-1.5 text-sm leading-relaxed text-glow-text-secondary">
             {sound.summary}
           </p>
-          {sound.previewOnly ? (
-            <p className="mt-2 text-[11px] text-glow-text-tertiary">
-              Placeholder audio — replace before production
-            </p>
-          ) : null}
+          <p className="mt-2 text-xs text-glow-text-tertiary">
+            {sound.durationLabel}{sound.loop ? " · Loops" : ""}
+          </p>
           {selected ? (
             <p className="mt-2 text-xs font-medium text-glow-primary-light">
               {loading ? "Preparing…" : playing ? "Playing now" : "Selected"}
