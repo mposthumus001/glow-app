@@ -1,6 +1,7 @@
-# Glow Family Album — Architecture (Sprint 9.3 foundation)
+# Glow Family Album — Sharing and access
 
-**Status:** Database foundation in migration `0021`. Sprint 9.4A ships Family home / create / detail shell; Sprint 9.4B adds owner member management and invite acceptance behind `NEXT_PUBLIC_FAMILY_ALBUM_ENABLED`.  
+Owners can share individual Moments from Baby and stop sharing from either screen. Members can browse the album and leave it. Both Family and Moments flags are required for sharing. No additional database migration is required beyond 0022.
+
 **Companion:** `docs/Moments.md`, `docs/Family.md` (earlier spec; this doc reflects implemented schema)
 
 ---
@@ -101,11 +102,11 @@ Beta expiry: **7 days**.
 
 ---
 
-## 6. Signed media authorization strategy
+## 6. Shared photo access
 
 The `moments-private` bucket remains private. No broad Storage policies for shared-family members.
 
-**Server boundary (Next.js route / server action):**
+The same-origin image route at `/api/family/photo` performs these checks on every request.
 
 1. Authenticate parent (`auth.uid()`).
 2. Call `shared_family_can_access_moment_media(shared_family_id, moment_id, media_id)` — returns true only when:
@@ -114,10 +115,10 @@ The `moments-private` bucket remains private. No broad Storage policies for shar
    - moment and media not soft-deleted
    - `processing_status = 'ready'`
    - media belongs to the moment
-3. If authorized, issue short-lived signed URL (same TTL pattern as private Moments — 120s).
+3. Read the media row using the viewer’s database client. Compare the recorded path with the expected processed thumbnail or display path before reading that single object with the server client. Serve WebP with private, no-store caching.
 4. Members never receive permanent or bucket-listing access.
 
-RLS on `moment_media` adds `moment_media_select_shared_family_member` for direct Supabase reads where needed; Storage downloads still go through signed URLs only.
+RLS on `moment_media` adds `moment_media_select_shared_family_member` for direct Supabase reads where needed; the shared gallery never receives a Storage URL. Removing a share or leaving an album blocks subsequent requests. Previously viewed or saved copies cannot be recalled.
 
 ---
 
@@ -142,16 +143,16 @@ Direct INSERT on shared-family tables blocked by RLS (`with check (false)`); mut
 
 ---
 
-## 8. Routes (Sprint 9.4A UI)
+## 8. Routes
 
 | Route | Purpose | Status |
 |-------|---------|--------|
 | `/family` | List shared families the parent belongs to | ✅ 9.4A |
 | `/family/new` | Create a new shared family | ✅ 9.4A |
-| `/family/[sharedFamilyId]` | Detail shell + empty album | ✅ 9.4A |
+| `/family/[sharedFamilyId]` | Gallery, photo viewer, stop sharing, leave album | Implemented |
 | `/family/invite/[token]` | Accept invitation landing | ✅ 9.4B |
 | `/family/[sharedFamilyId]/members` | Members + pending invites (owner) | ✅ 9.4B |
-| `/baby/[babyId]/moments/[momentId]/share` | Owner share/unshare picker | Future |
+| `/baby/[babyId]/moments/[momentId]` | Confirm sharing or stop sharing per album | Implemented |
 
 Family Album nav entry is separate from Baby Moments (`/baby/[babyId]/moments`).
 
@@ -159,6 +160,7 @@ Family Album nav entry is separate from Baby Moments (`/baby/[babyId]/moments`).
 
 ```env
 NEXT_PUBLIC_FAMILY_ALBUM_ENABLED=true
+NEXT_PUBLIC_MOMENTS_ENABLED=true
 ```
 
 - Defaults **off** when missing (must be exactly `"true"`).
@@ -199,8 +201,9 @@ Contract tests: `src/features/family/sharedFamilyContract.test.ts` (23 scenarios
 1. Apply `supabase/migrations/0021_shared_family_album_foundation.sql`
 2. Run `supabase/ops/shared-family-verify-0021.sql` — confirm ALL PASS
 3. Regenerate Supabase types if your workflow requires it
-4. Deploy app with server signed-URL boundary (future sprint)
-5. Enable Family Album UI behind feature flag (future sprint)
+4. Confirm 0022 and its invite verification pass. Run `npm run check` and `bash scripts/rehearse-database.sh`.
+5. Test with two isolated accounts and a non-personal test image. Verify the owner can cancel, share, unshare and share again. Verify the member sees only the shared Moment and cannot load the image again after leaving. Check both role views and mobile layouts before release.
+6. Verify the server-only Storage key belongs to the same project as the public client. Keep the private bucket private.
 
 Do **not** modify `public.families` or existing private Moments during migration.
 

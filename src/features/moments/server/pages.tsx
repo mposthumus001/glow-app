@@ -1,3 +1,4 @@
+import { loadAlbumChoices, sharingEnabled } from "@/features/family/server/albumQueries";
 import { notFound, redirect } from "next/navigation";
 import { unstable_noStore as noStore } from "next/cache";
 
@@ -92,8 +93,13 @@ export async function renderMomentDetailPage(babyId: string, momentId: string) {
     notFound();
   }
 
+  const albums = sharingEnabled()
+    ? await loadAlbumChoices(supabase, user.id, moment.id)
+    : undefined;
+
   return (
     <MomentDetailScreen
+      albums={albums}
       babyId={baby.babyId}
       babyName={baby.babyName}
       moment={moment}

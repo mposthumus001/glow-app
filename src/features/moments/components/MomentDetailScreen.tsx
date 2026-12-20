@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Heart, Trash2 } from "lucide-react";
@@ -13,7 +13,8 @@ import {
   retryMomentMediaProcessing,
   toggleMomentFavourite,
 } from "@/features/moments/actions";
-import { outcomeAllowsRetry } from "@/features/moments/processing/outcomes";
+import { AlbumSharing } from "@/features/family/components/AlbumSharing";
+import type { AlbumChoice } from "@/features/family/album";
 import { cn } from "@/lib/utils/cn";
 
 import { formatOccurredOnLong } from "../formatOccurredOn";
@@ -26,33 +27,36 @@ export type MomentDetailScreenProps = {
   babyId: string;
   babyName: string;
   moment: MomentDetailView;
+  albums?: AlbumChoice[] | null;
 };
 
 export function MomentDetailScreen({
   babyId,
   babyName,
-  moment: initialMoment,
+  moment,
+  albums,
 }: MomentDetailScreenProps) {
   const router = useRouter();
   const deleteTitleId = useId();
   const deleteLock = useRef(false);
-  const [moment] = useState(initialMoment);
-  const [isFavourite, setIsFavourite] = useState(initialMoment.isFavourite);
+  const [isFavourite, setIsFavourite] = useState(moment.isFavourite);
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const primaryMedia = moment.media[0] ?? null;
+  const primaryMedia = moment.media.find(item => item.id === moment.displayMediaId) ?? moment.media[0] ?? null;
   const pollingEnabled =
     primaryMedia?.status === "processing" || primaryMedia?.status === "pending";
 
+  const refreshMoment = useCallback(() => router.refresh(), [router]);
+  const showProgress = useCallback((_outcome: string, message: string) => setStatusMessage(message), []);
   useMomentProcessingPoll({
     mediaId: primaryMedia?.id ?? null,
     enabled: pollingEnabled,
-    onUpdate: (_outcome, message) => setStatusMessage(message),
-    onSettled: () => router.refresh(),
+    onUpdate: showProgress,
+    onSettled: refreshMoment,
   });
 
   async function handleFavourite() {
@@ -111,10 +115,7 @@ export function MomentDetailScreen({
     }
   }
 
-  const canRetry =
-    primaryMedia &&
-    (primaryMedia.canRetry ||
-      outcomeAllowsRetry("retry_available"));
+  const canRetry = primaryMedia?.canRetry === true;
 
   return (
     <div className="overflow-y-auto pt-safe">
@@ -214,8 +215,12 @@ export function MomentDetailScreen({
             ) : null}
           </dl>
 
-          <p className="mt-4 text-xs text-glow-text-tertiary">Only you can see this.</p>
         </GlowCard>
+
+        {albums !== undefined && (
+          <AlbumSharing albums={albums} momentId={moment.id}
+            ready={moment.media.length > 0 && moment.media.every(item => item.status === "ready")} />
+        )}
 
         <div className="flex flex-wrap gap-2">
           <GlowButton

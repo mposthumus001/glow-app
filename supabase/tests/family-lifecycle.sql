@@ -22,6 +22,7 @@ set local request.jwt.claim.sub='11111111-1111-4111-8111-111111111111';
 do $$
 declare
   child uuid;
+  photo uuid;
   album uuid;
   moment uuid;
   result jsonb;
@@ -33,6 +34,9 @@ begin
   assert result->>'ok'='true', 'creating moment failed';
   moment:=(result->>'moment_id')::uuid;
   assert exists(select from public.moments where id=moment);
+  result:=public.create_moment_media_upload_slot(moment,'image/jpeg','fixture.jpg',512,'jpg');
+  photo:=(result->>'media_id')::uuid;
+  assert photo is not null, 'photo slot missing';
   result:=public.create_shared_family('Album test');
   album:=(result->>'shared_family_id')::uuid;
   assert album is not null, 'creating album failed';
@@ -44,13 +48,27 @@ begin
   assert result->>'ok'='true', 'accepting invite failed';
   assert exists(select from public.shared_families where id=album);
   assert not exists(select from public.moments where id=moment);
+  assert not public.shared_family_can_access_moment_media(album,moment,photo);
   assert not exists(select from public.babies where id=child);
 
   perform set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
   result:=public.share_private_moment(album,moment);
   assert result->>'ok'='true','sharing failed';
+  assert not public.shared_family_can_access_moment_media(album,moment,photo), 'pending photo visible';
+  execute 'set local role service_role';
+  perform set_config('request.jwt.claim.role','service_role',true);
+  result:=public.complete_moment_media_processing(photo,64,64,128,48,true);
+  assert result->>'ok'='true','fixture processing failed';
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claim.role','authenticated',true);
   perform set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
   assert exists(select from public.moments where id=moment), 'explicitly shared moment missing';
+  assert exists(select from public.shared_family_moments where shared_family_id=album and moment_id=moment);
+  assert exists(select from public.moment_media where id=photo and processing_status='ready');
+  assert public.shared_family_can_access_moment_media(album,moment,photo);
+  assert not public.shared_family_can_access_moment_media(gen_random_uuid(),moment,photo);
+  result:=public.unshare_private_moment(album,moment);
+  assert result->>'ok'='false', 'member can change owner sharing';
   assert not exists(select from public.babies where id=child);
 
   perform set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
@@ -58,6 +76,21 @@ begin
   assert result->>'ok'='true','unsharing failed';
   perform set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
   assert not exists(select from public.moments where id=moment), 'unshared moment still visible';
+  assert not public.shared_family_can_access_moment_media(album,moment,photo);
+  assert not exists(select from public.moment_media where id=photo);
+  perform set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+  assert exists(select from public.moment_media where id=photo), 'owner lost the original';
+  result:=public.share_private_moment(album,moment);
+  assert result->>'ok'='true','re-sharing failed';
+  result:=public.leave_shared_family(album);
+  assert result->>'ok'='false','owner should not leave';
+  perform set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
+  assert public.shared_family_can_access_moment_media(album,moment,photo);
+  result:=public.leave_shared_family(album);
+  assert result->>'ok'='true','member could not leave';
+  assert not public.shared_family_can_access_moment_media(album,moment,photo);
+  assert not exists(select from public.moments where id=moment);
+  assert not exists(select from public.shared_families where id=album);
 end $$;
-select 'PASS: beta allowlist, signup trigger, baby, private moment, invite, join, share and unshare';
+select 'PASS: beta allowlist, signup trigger, baby, private moment, invite, join, share, unshare, re-share and leave';
 rollback;
