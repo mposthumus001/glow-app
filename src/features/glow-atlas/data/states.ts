@@ -2,7 +2,6 @@ import type {
   AtlasState,
   AuStateCode,
   DisplayOffset,
-  FocusBounds,
   GeoPoint,
 } from "../types.ts";
 import { resolveDisplayAnchor } from "../utils/projection.ts";

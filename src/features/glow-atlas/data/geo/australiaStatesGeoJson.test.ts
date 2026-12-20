@@ -42,12 +42,14 @@ describe("AUSTRALIA_STATES_GEOJSON", () => {
   it("keeps every coordinate within plausible Australian lng/lat bounds", () => {
     for (const feature of AUSTRALIA_STATES_GEOJSON.features) {
       const walk = (coords: unknown): void => {
-        if (typeof coords[0 as never] === "number") {
-          const [lng, lat] = coords as unknown as [number, number];
+        assert.ok(Array.isArray(coords) && coords.length > 0);
+        if (typeof coords[0] === "number") {
+          const [lng, lat] = coords;
+          assert.equal(typeof lat, "number");
           assert.ok(lng > 110 && lng < 155, `lng out of range: ${lng}`);
           assert.ok(lat > -45 && lat < -9, `lat out of range: ${lat}`);
         } else {
-          for (const sub of coords as unknown[]) walk(sub);
+          for (const sub of coords) walk(sub);
         }
       };
       walk(feature.geometry.coordinates);

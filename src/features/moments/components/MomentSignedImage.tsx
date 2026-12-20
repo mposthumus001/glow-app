@@ -1,15 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ImageIcon } from "lucide-react";
 
 import { getMomentMediaSignedUrl } from "@/features/moments/actions";
 import { cn } from "@/lib/utils/cn";
 
-import {
-  categorizeSignedUrlFailure,
-  type MomentsMediaResponseCategory,
-} from "../mediaUrl";
+import { resolveRefreshAttempt } from "../imageRefresh";
+import { logMomentMediaDevDiagnostic } from "../momentMediaDevDiagnostics";
+import type { MomentsMediaResponseCategory } from "../mediaUrl";
 import { reportMomentsMediaIssue } from "../reportMomentsMediaIssue";
 
 export type MomentSignedImageProps = {
@@ -29,7 +28,18 @@ export type MomentSignedImageProps = {
  * on first paint — no time-based freshness branching in render.
  * Refresh only runs after a real image error (post-hydration).
  */
-export function MomentSignedImage({
+export function MomentSignedImage(props: MomentSignedImageProps) {
+  // A changed server link must reset even a previously failed image. Keep the
+  // private link out of the React key and never paint the previous photo.
+  const [source, setSource] = useState({ url: props.initialUrl, revision: 0 });
+  if (source.url !== props.initialUrl) {
+    setSource({ url: props.initialUrl, revision: source.revision + 1 });
+  }
+  const remountKey = [props.mediaId, props.preferThumbnail, source.revision].join(":");
+  return <SignedImageAttempt key={remountKey} {...props} />;
+}
+
+function SignedImageAttempt({
   mediaId,
   preferThumbnail,
   initialUrl = null,
@@ -38,83 +48,63 @@ export function MomentSignedImage({
   className,
   imgClassName,
 }: MomentSignedImageProps) {
-  const refreshAttempted = useRef(false);
   const [src, setSrc] = useState<string | null>(initialUrl);
   const [failed, setFailed] = useState(false);
+  const retry = useRef<AbortController | null>(null);
+
+  const resolveAfterRefreshFailed = useCallback(
+    (responseCategory: MomentsMediaResponseCategory, initial: boolean) => {
+      setFailed(true);
+      reportMomentsMediaIssue({
+        mediaId,
+        processingStatus,
+        responseCategory,
+        operation: `client_${initial ? "refresh" : "image_error"}_${preferThumbnail ? "thumbnail" : "display"}`,
+      });
+    },
+    [mediaId, processingStatus, preferThumbnail],
+  );
+
+  const requestLink = useCallback(
+    async (failedUrl: string | null, signal: AbortSignal) => {
+      const result = await resolveRefreshAttempt(
+        () => getMomentMediaSignedUrl({ mediaId, preferThumbnail }),
+        failedUrl,
+      );
+      if (signal.aborted) return;
+      logMomentMediaDevDiagnostic({
+        hasInitialUrl: Boolean(initialUrl),
+        refreshReturnedUrl: result.ok,
+      });
+      if (result.ok) {
+        setSrc(result.url);
+      } else {
+        resolveAfterRefreshFailed(result.category, failedUrl === null);
+      }
+    },
+    [mediaId, preferThumbnail, initialUrl, resolveAfterRefreshFailed],
+  );
 
   useEffect(() => {
     if (initialUrl) return;
-
-    let cancelled = false;
-
-    void getMomentMediaSignedUrl({
-      mediaId,
-      preferThumbnail,
-    }).then((result) => {
-      if (cancelled) return;
-      if (!result.ok) {
-        reportMomentsMediaIssue({
-          mediaId,
-          processingStatus,
-          responseCategory: "sign_failed",
-          operation: preferThumbnail
-            ? "client_refresh_thumbnail"
-            : "client_refresh_display",
-        });
-        setFailed(true);
-        return;
-      }
-      setSrc(result.data.url);
-      setFailed(false);
+    const controller = new AbortController();
+    // Skip work if React immediately cleans up this effect (Strict Mode).
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) void requestLink(null, controller.signal);
     });
+    return () => controller.abort();
+  }, [initialUrl, requestLink]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [mediaId, preferThumbnail, initialUrl, processingStatus]);
+  useEffect(() => () => retry.current?.abort(), []);
 
-  async function handleImageError(failedUrl: string) {
-    if (!refreshAttempted.current) {
-      refreshAttempted.current = true;
-      const result = await getMomentMediaSignedUrl({
-        mediaId,
-        preferThumbnail,
-      });
-      if (result.ok && result.data.url !== failedUrl) {
-        setSrc(result.data.url);
-        return;
-      }
+  function handleImageError(failedUrl: string) {
+    if (retry.current) {
+      // The replacement image failed too. Do not keep re-signing it.
+      resolveAfterRefreshFailed("unknown", false);
+      return;
     }
-
-    let responseCategory: MomentsMediaResponseCategory = "unknown";
-    try {
-      const res = await fetch(failedUrl, { method: "GET", cache: "no-store" });
-      if (!res.ok) {
-        let bodyText: string | null = null;
-        try {
-          bodyText = await res.text();
-        } catch {
-          bodyText = null;
-        }
-        responseCategory = categorizeSignedUrlFailure({
-          status: res.status,
-          bodyText,
-        });
-      }
-    } catch {
-      responseCategory = "network";
-    }
-
-    reportMomentsMediaIssue({
-      mediaId,
-      processingStatus,
-      responseCategory:
-        responseCategory === "unknown" ? "expired_token" : responseCategory,
-      operation: preferThumbnail
-        ? "client_image_error_thumbnail"
-        : "client_image_error_display",
-    });
-    setFailed(true);
+    retry.current = new AbortController();
+    void requestLink(failedUrl, retry.current.signal);
   }
 
   if (failed) {
@@ -162,9 +152,12 @@ export function MomentSignedImage({
         className={cn("h-full w-full object-cover", imgClassName)}
         loading="lazy"
         decoding="async"
-        onError={() => {
-          void handleImageError(src);
-        }}
+        referrerPolicy="no-referrer"
+        onLoad={() => logMomentMediaDevDiagnostic({
+          hasInitialUrl: Boolean(initialUrl),
+          loaded: true,
+        })}
+        onError={() => handleImageError(src)}
       />
     </div>
   );

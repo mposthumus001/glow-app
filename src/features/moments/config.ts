@@ -4,7 +4,10 @@
  * Schema and server actions may exist while flag is false.
  */
 export function isMomentsEnabled(
-  env: NodeJS.ProcessEnv = process.env,
+  env?: Record<string, string | undefined>,
 ): boolean {
-  return env.NEXT_PUBLIC_MOMENTS_ENABLED?.trim() === "true";
+  const value = env
+    ? env.NEXT_PUBLIC_MOMENTS_ENABLED
+    : process.env.NEXT_PUBLIC_MOMENTS_ENABLED;
+  return value?.trim() === "true";
 }

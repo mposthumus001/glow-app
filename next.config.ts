@@ -10,6 +10,8 @@ export default withSentryConfig(nextConfig, {
   silent: !process.env.CI,
   widenClientFileUpload: true,
   tunnelRoute: process.env.SENTRY_TUNNEL_ROUTE ?? "/monitoring",
-  disableLogger: true,
-  automaticVercelMonitors: Boolean(process.env.SENTRY_AUTH_TOKEN),
+  webpack: {
+    treeshake: { removeDebugLogging: true },
+    automaticVercelMonitors: Boolean(process.env.SENTRY_AUTH_TOKEN),
+  },
 });

@@ -495,5 +495,6 @@ as $$
   from public.moment_media mm
   where mm.owner_parent_id = p_parent_id
     and mm.deleted_at is null
-    and mm.processing_status in ('pending', 'processing', 'ready');
+    -- Compare as text until the new enum label commits. Migration 0018 restores the enum comparison.
+    and mm.processing_status::text in ('pending', 'processing', 'ready');
 $$;
