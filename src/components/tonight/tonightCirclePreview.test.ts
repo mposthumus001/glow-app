@@ -14,7 +14,7 @@ describe("circlePreviewFromLoad", () => {
           description: null,
           status: "active",
           max_members: 12,
-          circle_type: "peer",
+          circle_type: "age_band",
           primary_state: "VIC",
         },
         memberCount: 4,

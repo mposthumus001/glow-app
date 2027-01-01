@@ -45,7 +45,7 @@ function PreviewHeader({
       <div className="min-w-0">
         <h2 className="text-base font-semibold text-glow-text">Moments</h2>
         <p className="mt-1 text-xs text-glow-text-tertiary">
-          {formatMomentPhotoCount(photoCount)} · Private to you.
+          {formatMomentPhotoCount(photoCount)} · Private unless shared.
         </p>
       </div>
       <Link

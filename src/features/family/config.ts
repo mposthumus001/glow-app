@@ -4,9 +4,9 @@
  * Schema/RPCs may exist while this remains false.
  */
 export function isFamilyAlbumEnabled(
-  env: Record<string, string | undefined> = process.env,
+  env?: Record<string, string | undefined>,
 ): boolean {
-  return env.NEXT_PUBLIC_FAMILY_ALBUM_ENABLED?.trim() === "true";
+  return (env ? env.NEXT_PUBLIC_FAMILY_ALBUM_ENABLED : process.env.NEXT_PUBLIC_FAMILY_ALBUM_ENABLED)?.trim() === "true";
 }
 
 export const FAMILY_NAME_MAX = 80;

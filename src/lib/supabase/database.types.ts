@@ -865,6 +865,10 @@ export type Database = {
         Args: { p_shared_family_id: string; p_name: string };
         Returns: Json;
       };
+      shared_album_page: {
+        Args: { p_album: string; p_page: number };
+        Returns: { id: string; title: string | null; caption: string | null; occurred_on: string; photos: string[] }[];
+      };
       shared_family_can_access_moment_media: {
         Args: {
           p_shared_family_id?: string | null;

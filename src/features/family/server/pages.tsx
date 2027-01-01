@@ -1,3 +1,5 @@
+import { albumPageNumber } from "../album";
+import { loadAlbumPage, sharingEnabled } from "./albumQueries";
 import { notFound, redirect } from "next/navigation";
 
 import { isParentOnboarded } from "@/lib/auth/onboarding";
@@ -45,7 +47,7 @@ export async function renderCreateFamilyPage() {
   return <CreateFamilyScreen />;
 }
 
-export async function renderFamilyDetailPage(sharedFamilyId: string) {
+export async function renderFamilyDetailPage(sharedFamilyId: string, page?: string | string[]) {
   if (!isFamilyAlbumEnabled()) {
     notFound();
   }
@@ -62,7 +64,10 @@ export async function renderFamilyDetailPage(sharedFamilyId: string) {
     notFound();
   }
 
-  return <FamilyDetailScreen family={family} />;
+  const album = sharingEnabled()
+    ? await loadAlbumPage(supabase, family.id, albumPageNumber(page))
+    : undefined;
+  return <FamilyDetailScreen family={family} album={album} />;
 }
 
 export async function renderFamilyMembersPage(sharedFamilyId: string) {

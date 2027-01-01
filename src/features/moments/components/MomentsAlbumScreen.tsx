@@ -41,7 +41,7 @@ export function MomentsAlbumScreen({
 
         <PageHeader
           title="Moments"
-          subtitle={`${formatMomentPhotoCount(photoCount)} · Private memories for ${babyName}.`}
+          subtitle={`${formatMomentPhotoCount(photoCount)} · Memories for ${babyName}.`}
         />
 
         <div className="mb-5">

@@ -24,9 +24,10 @@ describe("sentry privacy scrubbing", () => {
 
   it("scrubs request data and keeps only opaque user id", () => {
     const event = scrubSentryEvent({
+      type: undefined,
       message: "Contact parent@test.com",
       request: {
-        cookies: "session=secret",
+        cookies: { session: "secret" },
         headers: { Authorization: "Bearer token" },
         data: { message: "private circle text" },
       },
@@ -52,6 +53,7 @@ describe("sentry privacy scrubbing", () => {
 
   it("does not discard the controlled Sentry verification error", () => {
     const event = scrubSentryEvent({
+      type: undefined,
       message: SENTRY_VERIFICATION_ERROR_MESSAGE,
       exception: {
         values: [{ type: "Error", value: SENTRY_VERIFICATION_ERROR_MESSAGE }],
@@ -64,6 +66,7 @@ describe("sentry privacy scrubbing", () => {
 
   it("scrubs moment and photo related fields", () => {
     const event = scrubSentryEvent({
+      type: undefined,
       message: "upload failed",
       extra: {
         storage_path: "uuid/moment/media/original.jpg",

@@ -24,7 +24,7 @@ describe("processImageBuffer integration", () => {
     if (!result.ok) return;
 
     for (const key of ["display", "thumbnail"] as const) {
-      const buffer = result.outputs[key];
+      const buffer: Buffer = result.outputs[key];
       assert.equal(Buffer.isBuffer(buffer), true);
       assert.ok(buffer.byteLength > 0);
       assert.equal(buffer.subarray(0, 4).toString("ascii"), "RIFF");

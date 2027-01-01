@@ -1,3 +1,6 @@
+import type { AlbumPage } from "../album";
+import { LeaveAlbum } from "./LeaveAlbum";
+import { AlbumGallery } from "./AlbumGallery";
 import Link from "next/link";
 import { ArrowLeft, Lock, Users } from "lucide-react";
 
@@ -16,9 +19,10 @@ import { FamilyRoleBadge } from "./FamilyRoleBadge";
 
 export type FamilyDetailScreenProps = {
   family: SharedFamilyDetail;
+  album?: AlbumPage | null;
 };
 
-export function FamilyDetailScreen({ family }: FamilyDetailScreenProps) {
+export function FamilyDetailScreen({ family, album }: FamilyDetailScreenProps) {
   const emptyCopy = family.isOwner
     ? "No Moments have been shared here yet."
     : "There are no shared Moments here yet.";
@@ -91,15 +95,27 @@ export function FamilyDetailScreen({ family }: FamilyDetailScreenProps) {
           </div>
         ) : null}
 
-        <div className={FAMILY_CONTENT_CARD_CLASS}>
-          <GlowCard padding="sm" className="border-white/[0.08]">
-            <div className="px-2 py-3 text-center sm:py-4">
-              <p className="text-sm leading-relaxed text-glow-text-secondary">
-                {emptyCopy}
-              </p>
-            </div>
-          </GlowCard>
-        </div>
+        {album === null ? (
+          <p role="alert" className="text-sm text-glow-text-secondary">We couldn’t load this album. Refresh to try again.</p>
+        ) : album && (album.entries.length > 0 || album.page > 1) ? (
+          <AlbumGallery album={{ id: family.id, name: family.name, isOwner: family.isOwner }} data={album} />
+        ) : (
+          <div className={FAMILY_CONTENT_CARD_CLASS}>
+            <GlowCard padding="sm" className="border-white/[0.08]">
+              <div className="px-2 py-3 text-center sm:py-4">
+                <p className="text-sm leading-relaxed text-glow-text-secondary">
+                  {album ? emptyCopy : "Sharing is currently unavailable."}
+                </p>
+                {album && family.isOwner && (
+                  <Link href="/baby" className="mt-2 inline-flex min-h-11 items-center text-sm text-glow-primary-light">
+                    Choose a Moment from Baby
+                  </Link>
+                )}
+              </div>
+            </GlowCard>
+          </div>
+        )}
+        {!family.isOwner && <LeaveAlbum id={family.id} name={family.name} />}
       </div>
     </FamilyPageShell>
   );

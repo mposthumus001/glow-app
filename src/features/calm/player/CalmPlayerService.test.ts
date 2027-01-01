@@ -44,10 +44,14 @@ function createHarness(storedPrefs?: string) {
   const audios: FakeAudio[] = [];
   const store = new Map<string, string>();
   if (storedPrefs) store.set(CALM_PREFS_STORAGE_KEY, storedPrefs);
-  const storage = {
+  const storage: Storage = {
     getItem: (key: string) => store.get(key) ?? null,
-    setItem: (key: string, value: string) => store.set(key, value),
-  } as Storage;
+    setItem(key, value) { store.set(key, value); },
+    clear() { store.clear(); },
+    removeItem(key) { store.delete(key); },
+    key: (index) => Array.from(store.keys())[index] ?? null,
+    get length() { return store.size; },
+  };
   const service = new CalmPlayerService({
     createAudio: () => {
       const audio = new FakeAudio();
